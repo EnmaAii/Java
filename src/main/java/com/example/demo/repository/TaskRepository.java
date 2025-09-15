@@ -1,38 +1,23 @@
 package com.example.demo.repository;
 
 import com.example.demo.model.Task;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-import java.util.*;
-import java.time.LocalDate;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
 
 @Repository
-public class TaskRepository {
-    private Map<Long, Task> tasks = new HashMap<>();
-    private Long nextId = 1L;
+public interface TaskRepository extends JpaRepository<Task, Long> {
 
-    public List<Task> findAll() {
-        return tasks.values().stream()
-                .filter(task -> !task.isDeleted())
-                .toList();
-    }
+    List<Task> findByIsDeletedFalse();
 
-    public List<Task> findPendingByUserId(Long userId) {
-        return tasks.values().stream()
-                .filter(task -> !task.isDeleted() && task.getUserId().equals(userId))
-                .toList();
-    }
+    List<Task> findByUserIdAndIsDeletedFalse(Long userId);
 
-    public Task save(Task task) {
-        task.setId(nextId++);
-        task.setCreationDate(LocalDate.now());
-        tasks.put(task.getId(), task);
-        return task;
-    }
-
-    public void markAsDeleted(Long id) {
-        tasks.computeIfPresent(id, (key, task) -> {
-            task.setDeleted(true);
-            return task;
-        });
-    }
+    @Modifying
+    @Transactional
+    @Query("UPDATE Task t SET t.isDeleted = true WHERE t.id = :id")
+    void markAsDeleted(@Param("id") Long id);
 }

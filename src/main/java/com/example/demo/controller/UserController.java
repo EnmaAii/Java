@@ -10,7 +10,7 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/users")
-@Profile("dev")
+@Profile({"dev", "prod"})
 public class UserController {
     @Autowired
     private UserService userService;

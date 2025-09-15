@@ -10,7 +10,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/tasks")
-@Profile("dev")
+@Profile({"dev", "prod"})
 public class TaskController {
     @Autowired
     private TaskService taskService;

@@ -1,23 +1,11 @@
 package com.example.demo.repository;
 
 import com.example.demo.model.User;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
-import java.util.*;
+import java.util.Optional;
 
 @Repository
-public class UserRepository {
-    private Map<Long, User> users = new HashMap<>();
-    private Long nextId = 1L;
-
-    public Optional<User> findByUsername(String username) {
-        return users.values().stream()
-                .filter(user -> user.getUsername().equals(username))
-                .findFirst();
-    }
-
-    public User save(User user) {
-        user.setId(nextId++);
-        users.put(user.getId(), user);
-        return user;
-    }
+public interface UserRepository extends JpaRepository<User, Long> {
+    Optional<User> findByUsername(String username);
 }

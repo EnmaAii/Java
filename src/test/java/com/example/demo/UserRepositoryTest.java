@@ -1,55 +1,62 @@
-package com.example.demo.repository;
+package com.example.demo;
 
 import com.example.demo.model.User;
-import org.junit.jupiter.api.BeforeEach;
+import com.example.demo.repository.UserRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.test.context.ActiveProfiles;
 
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class UserRepositoryTest {
+@DataJpaTest
+@ActiveProfiles("test")
+public class UserRepositoryTest {
 
+    @Autowired
     private UserRepository userRepository;
 
-    @BeforeEach
-    void setUp() {
-        userRepository = new UserRepository();
-    }
-
     @Test
-    void save_User() {
-        // Arrange
-        User user = new User("testuser", "password");
-
-        // Act
-        User savedUser = userRepository.save(user);
-
-        // Assert
-        assertNotNull(savedUser.getId());
-        assertEquals("testuser", savedUser.getUsername());
-    }
-
-    @Test
-    void findByUsername_Found() {
-        // Arrange
-        User user = new User("testuser", "password");
+    public void testFindByUsername() {
+        // Given
+        User user = createTestUser("testuser", "password");
         userRepository.save(user);
 
-        // Act
+        // When
         Optional<User> result = userRepository.findByUsername("testuser");
 
-        // Assert
+        // Then
         assertTrue(result.isPresent());
         assertEquals("testuser", result.get().getUsername());
+        assertEquals("password", result.get().getPassword());
     }
 
     @Test
-    void findByUsername_NotFound() {
-        // Act
+    public void testFindByUsername_NotFound() {
+        // When
         Optional<User> result = userRepository.findByUsername("nonexistent");
 
-        // Assert
+        // Then
         assertFalse(result.isPresent());
+    }
+
+    @Test
+    public void testSaveUser() {
+        // Given
+        User user = createTestUser("newuser", "password");
+
+        // When
+        User savedUser = userRepository.save(user);
+
+        // Then
+        assertNotNull(savedUser.getId());
+        assertEquals("newuser", savedUser.getUsername());
+        assertEquals("password", savedUser.getPassword());
+    }
+
+    private User createTestUser(String username, String password) {
+        return new User(username, password);
     }
 }
