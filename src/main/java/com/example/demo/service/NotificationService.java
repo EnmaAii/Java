@@ -12,11 +12,11 @@ public class NotificationService {
     private NotificationRepository notificationRepository;
 
     public List<Notification> getAllNotificationsByUserId(Long userId) {
-        return notificationRepository.findAllByUserId(userId);
+        return notificationRepository.findByUserId(userId);
     }
 
     public List<Notification> getPendingNotificationsByUserId(Long userId) {
-        return notificationRepository.findPendingByUserId(userId);
+        return notificationRepository.findByUserIdAndIsReadFalse(userId);
     }
 
     public Notification createNotification(Notification notification) {

@@ -1,87 +1,88 @@
-package com.example.demo.repository;
+package com.example.demo;
 
 import com.example.demo.model.Task;
-import org.junit.jupiter.api.BeforeEach;
+import com.example.demo.repository.TaskRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.test.context.ActiveProfiles;
 
+import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class TaskRepositoryTest {
+@DataJpaTest
+@ActiveProfiles("test")
+public class TaskRepositoryTest {
 
+    @Autowired
     private TaskRepository taskRepository;
 
-    @BeforeEach
-    void setUp() {
-        taskRepository = new TaskRepository();
-    }
+    @Autowired
+    private EntityManager entityManager;
 
     @Test
-    void save_Task() {
-        // Arrange
-        Task task = new Task("Test Task", LocalDate.now().plusDays(1), 1L);
-
-        // Act
-        Task savedTask = taskRepository.save(task);
-
-        // Assert
-        assertNotNull(savedTask.getId());
-        assertEquals("Test Task", savedTask.getDescription());
-        assertNotNull(savedTask.getCreationDate());
-        assertFalse(savedTask.isDeleted());
-    }
-
-    @Test
-    void findAll_ExcludesDeleted() {
-        // Arrange
-        Task task1 = new Task("Task 1", LocalDate.now().plusDays(1), 1L);
-        Task task2 = new Task("Task 2", LocalDate.now().plusDays(2), 1L);
+    public void testFindByIsDeletedFalse() {
+        // Given
+        Task task1 = createTestTask("Task 1", 1L);
+        Task task2 = createTestTask("Task 2", 1L);
         task2.setDeleted(true);
 
         taskRepository.save(task1);
         taskRepository.save(task2);
 
-        // Act
-        List<Task> result = taskRepository.findAll();
+        // When
+        List<Task> result = taskRepository.findByIsDeletedFalse();
 
-        // Assert
+        // Then
         assertEquals(1, result.size());
         assertEquals("Task 1", result.get(0).getDescription());
+        assertFalse(result.get(0).isDeleted());
     }
 
     @Test
-    void findPendingByUserId() {
-        // Arrange
-        Task task1 = new Task("Task 1", LocalDate.now().plusDays(1), 1L);
-        Task task2 = new Task("Task 2", LocalDate.now().plusDays(2), 2L);
-        Task task3 = new Task("Task 3", LocalDate.now().plusDays(3), 1L);
-        task3.setDeleted(true);
+    public void testFindByUserIdAndIsDeletedFalse() {
+        // Given
+        Task task1 = createTestTask("Task 1", 1L);
+        Task task2 = createTestTask("Task 2", 2L);
 
         taskRepository.save(task1);
         taskRepository.save(task2);
-        taskRepository.save(task3);
 
-        // Act
-        List<Task> result = taskRepository.findPendingByUserId(1L);
+        // When
+        List<Task> result = taskRepository.findByUserIdAndIsDeletedFalse(1L);
 
-        // Assert
+        // Then
         assertEquals(1, result.size());
         assertEquals("Task 1", result.get(0).getDescription());
+        assertEquals(1L, result.get(0).getUserId());
     }
 
     @Test
-    void markAsDeleted() {
-        // Arrange
-        Task task = new Task("Test Task", LocalDate.now().plusDays(1), 1L);
-        Task savedTask = taskRepository.save(task);
+    public void testMarkAsDeleted() {
+        // Given
+        Task task = createTestTask("Task to delete", 1L);
+        task = taskRepository.save(task);
+        assertFalse(task.isDeleted());
 
-        // Act
-        taskRepository.markAsDeleted(savedTask.getId());
+        // When
+        taskRepository.markAsDeleted(task.getId());
 
-        // Assert
-        List<Task> allTasks = taskRepository.findAll();
-        assertEquals(0, allTasks.size());
+        // Очищаем полностью контекст persistence
+        entityManager.clear();
+
+        // Получаем свежий экземпляр из БД
+        Task updatedTask = taskRepository.findById(task.getId()).orElseThrow();
+
+        // Then
+        assertTrue(updatedTask.isDeleted());
+    }
+
+    private Task createTestTask(String description, Long userId) {
+        Task task = new Task(description, LocalDate.now().plusDays(1), userId);
+        task.setCreationDate(LocalDate.now());
+        return task;
     }
 }

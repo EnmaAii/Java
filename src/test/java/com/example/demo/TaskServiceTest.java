@@ -1,7 +1,8 @@
-package com.example.demo.service;
+package com.example.demo;
 
 import com.example.demo.model.Task;
 import com.example.demo.repository.TaskRepository;
+import com.example.demo.service.TaskService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -12,11 +13,11 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class TaskServiceTest {
+public class TaskServiceTest {
 
     @Mock
     private TaskRepository taskRepository;
@@ -25,66 +26,69 @@ class TaskServiceTest {
     private TaskService taskService;
 
     @Test
-    void getAllTasks() {
-        // Arrange
-        Task task1 = new Task("Task 1", LocalDate.now().plusDays(1), 1L);
-        Task task2 = new Task("Task 2", LocalDate.now().plusDays(2), 1L);
+    public void testGetAllTasks() {
+        // Given
+        Task task1 = createTestTask("Task 1", 1L);
+        Task task2 = createTestTask("Task 2", 2L);
         List<Task> expectedTasks = Arrays.asList(task1, task2);
 
-        when(taskRepository.findAll()).thenReturn(expectedTasks);
+        when(taskRepository.findByIsDeletedFalse()).thenReturn(expectedTasks);
 
-        // Act
+        // When
         List<Task> result = taskService.getAllTasks();
 
-        // Assert
+        // Then
         assertEquals(2, result.size());
-        verify(taskRepository, times(1)).findAll();
+        verify(taskRepository, times(1)).findByIsDeletedFalse();
     }
 
     @Test
-    void getPendingTasksByUserId() {
-        // Arrange
-        Task task1 = new Task("Task 1", LocalDate.now().plusDays(1), 1L);
-        Task task2 = new Task("Task 2", LocalDate.now().plusDays(2), 1L);
+    public void testGetPendingTasksByUserId() {
+        // Given
+        Task task1 = createTestTask("Task 1", 1L);
+        Task task2 = createTestTask("Task 2", 1L);
         List<Task> expectedTasks = Arrays.asList(task1, task2);
 
-        when(taskRepository.findPendingByUserId(1L)).thenReturn(expectedTasks);
+        when(taskRepository.findByUserIdAndIsDeletedFalse(1L)).thenReturn(expectedTasks);
 
-        // Act
+        // When
         List<Task> result = taskService.getPendingTasksByUserId(1L);
 
-        // Assert
+        // Then
         assertEquals(2, result.size());
-        verify(taskRepository, times(1)).findPendingByUserId(1L);
+        verify(taskRepository, times(1)).findByUserIdAndIsDeletedFalse(1L);
     }
 
     @Test
-    void createTask() {
-        // Arrange
-        Task taskToSave = new Task("New Task", LocalDate.now().plusDays(1), 1L);
-        Task savedTask = new Task("New Task", LocalDate.now().plusDays(1), 1L);
+    public void testCreateTask() {
+        // Given
+        Task taskToSave = createTestTask("New Task", 1L);
+        Task savedTask = createTestTask("New Task", 1L);
         savedTask.setId(1L);
 
-        when(taskRepository.save(any(Task.class))).thenReturn(savedTask);
+        when(taskRepository.save(taskToSave)).thenReturn(savedTask);
 
-        // Act
+        // When
         Task result = taskService.createTask(taskToSave);
 
-        // Assert
-        assertNotNull(result.getId());
+        // Then
+        assertEquals(1L, result.getId());
         assertEquals("New Task", result.getDescription());
         verify(taskRepository, times(1)).save(taskToSave);
     }
 
     @Test
-    void deleteTask() {
-        // Arrange
-        Long taskId = 1L;
+    public void testDeleteTask() {
+        // When
+        taskService.deleteTask(1L);
 
-        // Act
-        taskService.deleteTask(taskId);
+        // Then
+        verify(taskRepository, times(1)).markAsDeleted(1L);
+    }
 
-        // Assert
-        verify(taskRepository, times(1)).markAsDeleted(taskId);
+    private Task createTestTask(String description, Long userId) {
+        Task task = new Task(description, LocalDate.now().plusDays(1), userId);
+        task.setCreationDate(LocalDate.now());
+        return task;
     }
 }

@@ -1,10 +1,22 @@
 package com.example.demo.model;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "notifications")
 public class Notification {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false, length = 1000)
     private String message;
+
+    @Column(name = "user_id", nullable = false)
     private Long userId;
-    private boolean isRead;
+
+    @Column(name = "is_read", nullable = false)
+    private boolean isRead = false;
 
     public Notification() {}
 

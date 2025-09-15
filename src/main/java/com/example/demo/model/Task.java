@@ -1,14 +1,29 @@
 package com.example.demo.model;
 
+import jakarta.persistence.*;
 import java.time.LocalDate;
 
+@Entity
+@Table(name = "tasks")
 public class Task {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false, length = 1000)
     private String description;
+
+    @Column(name = "creation_date", nullable = false)
     private LocalDate creationDate;
+
+    @Column(name = "target_date")
     private LocalDate targetDate;
+
+    @Column(name = "user_id", nullable = false)
     private Long userId;
-    private boolean isDeleted;
+
+    @Column(name = "is_deleted", nullable = false)
+    private boolean isDeleted = false;
 
     public Task() {}
 
@@ -16,6 +31,7 @@ public class Task {
         this.description = description;
         this.targetDate = targetDate;
         this.userId = userId;
+        this.creationDate = LocalDate.now();
         this.isDeleted = false;
     }
 
