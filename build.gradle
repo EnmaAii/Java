@@ -8,7 +8,7 @@ group = 'com.example'
 version = '0.0.1-SNAPSHOT'
 
 java {
-	sourceCompatibility = '21'
+	sourceCompatibility = '17'
 }
 
 repositories {
@@ -16,16 +16,120 @@ repositories {
 }
 
 dependencies {
+	// Spring Boot starters
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
-	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-	implementation 'com.h2database:h2'
-	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
 
-	testImplementation 'org.junit.jupiter:junit-jupiter-api'
-	testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine'
+	// Database
+	implementation 'com.microsoft.sqlserver:mssql-jdbc:12.4.2.jre11'
+	implementation 'org.flywaydb:flyway-core'
+	implementation 'org.flywaydb:flyway-sqlserver'
+
+	// Test dependencies
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.testcontainers:junit-jupiter'
+	testImplementation 'org.testcontainers:mssqlserver'
+	testImplementation 'com.h2database:h2'
 }
 
 tasks.named('test') {
 	useJUnitPlatform()
+	testLogging {
+		events "passed", "skipped", "failed"
+		showStandardStreams = true
+	}
+	systemProperty 'spring.profiles.active', 'test'
+}
+
+bootRun {
+	systemProperty 'spring.profiles.active', 'dev'
+}
+
+task bootRunProd(type: org.springframework.boot.gradle.tasks.run.BootRun) {
+	group = 'application'
+	description = 'Run the application with prod profile'
+	classpath = bootRun.classpath
+	mainClass = bootRun.mainClass
+	systemProperty 'spring.profiles.active', 'prod'
+}
+
+task bootRunTest(type: org.springframework.boot.gradle.tasks.run.BootRun) {
+	group = 'application'
+	description = 'Run the application with test profile'
+	classpath = bootRun.classpath
+	mainClass = bootRun.mainClass
+	systemProperty 'spring.profiles.active', 'test'
+}
+
+tasks.withType(JavaCompile) {
+	options.encoding = 'UTF-8'
+	options.compilerArgs += ['-parameters']
+}
+
+jar {
+	enabled = false
+}
+
+bootJar {
+	archiveFileName = "${project.name}-${project.version}.jar"
+	manifest {
+		attributes(
+				'Implementation-Title': project.name,
+				'Implementation-Version': project.version,
+				'Main-Class': 'org.springframework.boot.loader.launch.JarLauncher'
+		)
+	}
+}
+
+// Конфигурация для тестов
+test {
+	filter {
+		includeTestsMatching "*Test"
+		includeTestsMatching "*Test.*"
+	}
+}
+
+task integrationTest(type: Test) {
+	useJUnitPlatform()
+	description = 'Runs integration tests.'
+	group = 'verification'
+
+	filter {
+		includeTestsMatching "*IntegrationTest"
+		includeTestsMatching "*IT"
+	}
+
+	//shouldRunAfter test
+	enabled = false
+}
+
+check {
+	dependsOn integrationTest
+}
+
+// Конфигурация для обработки ресурсов
+processResources {
+	filesMatching('**/application*.properties') {
+		expand(project.properties)
+	}
+	duplicatesStrategy = DuplicatesStrategy.INCLUDE
+}
+
+// Настройки для отчетов
+tasks.withType(Test) {
+	reports {
+		html.required = true
+		junitXml.required = true
+	}
+}
+
+task cleanTemp(type: Delete) {
+	delete fileTree(dir: 'build/tmp', include: '**/*')
+	delete fileTree(dir: 'build/resources', include: '**/*.tmp')
+}
+
+clean {
+	dependsOn cleanTemp
 }

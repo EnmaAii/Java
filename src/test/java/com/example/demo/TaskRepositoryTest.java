@@ -4,8 +4,15 @@ import com.example.demo.model.Task;
 import com.example.demo.repository.TaskRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.MSSQLServerContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
 import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
@@ -13,9 +20,24 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@Testcontainers
 @DataJpaTest
 @ActiveProfiles("test")
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 public class TaskRepositoryTest {
+
+    @Container
+    public static MSSQLServerContainer<?> sqlServerContainer =
+            new MSSQLServerContainer<>(DockerImageName.parse("mcr.microsoft.com/mssql/server:2019-latest"))
+                    .acceptLicense();
+
+    @DynamicPropertySource
+    static void dynamicProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", sqlServerContainer::getJdbcUrl);
+        registry.add("spring.datasource.username", sqlServerContainer::getUsername);
+        registry.add("spring.datasource.password", sqlServerContainer::getPassword);
+        registry.add("spring.datasource.driver-class-name", () -> "com.microsoft.sqlserver.jdbc.SQLServerDriver");
+    }
 
     @Autowired
     private TaskRepository taskRepository;
@@ -25,18 +47,15 @@ public class TaskRepositoryTest {
 
     @Test
     public void testFindByIsDeletedFalse() {
-        // Given
-        Task task1 = createTestTask("Task 1", 1L);
-        Task task2 = createTestTask("Task 2", 1L);
+        Task task1 = new Task("Task 1", LocalDate.now().plusDays(1), 1L);
+        Task task2 = new Task("Task 2", LocalDate.now().plusDays(1), 1L);
         task2.setDeleted(true);
 
-        taskRepository.save(task1);
-        taskRepository.save(task2);
+        taskRepository.saveAndFlush(task1);
+        taskRepository.saveAndFlush(task2);
 
-        // When
         List<Task> result = taskRepository.findByIsDeletedFalse();
 
-        // Then
         assertEquals(1, result.size());
         assertEquals("Task 1", result.get(0).getDescription());
         assertFalse(result.get(0).isDeleted());
@@ -44,17 +63,14 @@ public class TaskRepositoryTest {
 
     @Test
     public void testFindByUserIdAndIsDeletedFalse() {
-        // Given
-        Task task1 = createTestTask("Task 1", 1L);
-        Task task2 = createTestTask("Task 2", 2L);
+        Task task1 = new Task("Task 1", LocalDate.now().plusDays(1), 1L);
+        Task task2 = new Task("Task 2", LocalDate.now().plusDays(1), 2L);
 
-        taskRepository.save(task1);
-        taskRepository.save(task2);
+        taskRepository.saveAndFlush(task1);
+        taskRepository.saveAndFlush(task2);
 
-        // When
         List<Task> result = taskRepository.findByUserIdAndIsDeletedFalse(1L);
 
-        // Then
         assertEquals(1, result.size());
         assertEquals("Task 1", result.get(0).getDescription());
         assertEquals(1L, result.get(0).getUserId());
@@ -62,27 +78,15 @@ public class TaskRepositoryTest {
 
     @Test
     public void testMarkAsDeleted() {
-        // Given
-        Task task = createTestTask("Task to delete", 1L);
-        task = taskRepository.save(task);
+        Task task = new Task("Task to delete", LocalDate.now().plusDays(1), 1L);
+        task = taskRepository.saveAndFlush(task);
         assertFalse(task.isDeleted());
 
-        // When
         taskRepository.markAsDeleted(task.getId());
-
-        // Очищаем полностью контекст persistence
+        entityManager.flush();
         entityManager.clear();
 
-        // Получаем свежий экземпляр из БД
         Task updatedTask = taskRepository.findById(task.getId()).orElseThrow();
-
-        // Then
         assertTrue(updatedTask.isDeleted());
-    }
-
-    private Task createTestTask(String description, Long userId) {
-        Task task = new Task(description, LocalDate.now().plusDays(1), userId);
-        task.setCreationDate(LocalDate.now());
-        return task;
     }
 }
