@@ -1,0 +1,10 @@
+# .dockerignore
+.gradle
+build
+bin
+*.log
+.git
+.gitignore
+Dockerfile
+docker-compose.yml
+docker-compose-dev.yml
