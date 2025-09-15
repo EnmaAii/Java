@@ -1,17 +1,27 @@
-# Стадия сборки
-FROM eclipse-temurin:21-jdk-alpine as builder
-WORKDIR /app
-COPY . .
-RUN ./gradlew build -x test --no-daemon
+# Build stage
+FROM eclipse-temurin:21-jdk-alpine AS builder
 
-# Стадия запуска
+WORKDIR /app
+
+COPY gradlew .
+COPY gradle gradle
+COPY build.gradle .
+COPY settings.gradle .
+COPY src src
+
+RUN chmod +x gradlew
+
+RUN ./gradlew bootJar -x test --no-daemon
+
 FROM eclipse-temurin:21-jre-alpine
+
 WORKDIR /app
 
-# Копируем jar из стадии сборки
 COPY --from=builder /app/build/libs/*.jar app.jar
 
-# Expose оба возможных порта
+RUN addgroup -S spring && adduser -S spring -G spring
+USER spring
+
 EXPOSE 8080 8081
 
-ENTRYPOINT ["java", "-jar", "-Dspring.profiles.active=${SPRING_PROFILES_ACTIVE:-prod}", "app.jar"]
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
