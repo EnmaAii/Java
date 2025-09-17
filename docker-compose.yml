@@ -1,3 +1,4 @@
+version: '3.8'
 services:
   app:
     build: .
@@ -5,12 +6,15 @@ services:
     ports:
       - "8080:8080"
     environment:
-      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_PROFILES_ACTIVE=dev
       - SPRING_DATASOURCE_URL=jdbc:sqlserver://sqlserver:1433;databaseName=db1;encrypt=true;trustServerCertificate=true;
-      - SPRING_DATASOURCE_USERNAME=sa
-      - SPRING_DATASOURCE_PASSWORD=YourStrong@Passw0rd
+      - SPRING_DATASOURCE_USERNAME=test_user
+      - SPRING_DATASOURCE_PASSWORD=smthpassword123
+      - SPRING_REDIS_HOST=dragonfly
+      - SPRING_REDIS_PORT=6379
     depends_on:
       - sqlserver
+      - dragonfly
     restart: unless-stopped
     networks:
       - demo-network
@@ -20,12 +24,21 @@ services:
     container_name: demo-sqlserver
     environment:
       - ACCEPT_EULA=Y
-      - SA_PASSWORD=YourStrong@Passw0rd
+      - SA_PASSWORD=smthpassword123
       - MSSQL_PID=Express
     ports:
       - "1433:1433"
     volumes:
       - sqlserver-data:/var/opt/mssql
+    networks:
+      - demo-network
+    restart: unless-stopped
+
+  dragonfly:
+    image: docker.dragonflydb.io/dragonflydb/dragonfly
+    container_name: demo-dragonfly
+    ports:
+      - "6379:6379"
     networks:
       - demo-network
     restart: unless-stopped
