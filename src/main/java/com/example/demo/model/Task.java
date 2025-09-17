@@ -25,6 +25,9 @@ public class Task {
     @Column(name = "is_deleted", nullable = false)
     private boolean isDeleted = false;
 
+    @Column(name = "is_overdue", nullable = false)
+    private boolean isOverdue = false;
+
     public Task() {}
 
     public Task(String description, LocalDate targetDate, Long userId) {
@@ -33,8 +36,10 @@ public class Task {
         this.userId = userId;
         this.creationDate = LocalDate.now();
         this.isDeleted = false;
+        this.isOverdue = false;
     }
 
+    // Getters and setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getDescription() { return description; }
@@ -47,4 +52,18 @@ public class Task {
     public void setUserId(Long userId) { this.userId = userId; }
     public boolean isDeleted() { return isDeleted; }
     public void setDeleted(boolean deleted) { isDeleted = deleted; }
+    public boolean isOverdue() { return isOverdue; }
+    public void setOverdue(boolean overdue) { isOverdue = overdue; }
+
+    public boolean checkIfOverdue() {
+        return targetDate != null &&
+                targetDate.isBefore(LocalDate.now()) &&
+                !isOverdue &&
+                !isDeleted;
+    }
+
+    public String getTitle() {
+        if (description == null) return "";
+        return description.length() > 50 ? description.substring(0, 47) + "..." : description;
+    }
 }
