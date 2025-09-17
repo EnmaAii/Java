@@ -16,22 +16,24 @@ repositories {
 }
 
 dependencies {
-	// Spring Boot starters
+	// Spring Boot
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
-	implementation 'org.springframework.boot:spring-boot-starter-validation'
 
-	// Database
+	// Sql Server
 	implementation 'com.microsoft.sqlserver:mssql-jdbc:12.4.2.jre11'
 	implementation 'org.flywaydb:flyway-core'
 	implementation 'org.flywaydb:flyway-sqlserver'
 
-	// Test dependencies
+	// Test
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testImplementation 'org.testcontainers:junit-jupiter'
 	testImplementation 'org.testcontainers:mssqlserver'
-	testImplementation 'com.h2database:h2'
+
+	//Kafka
+	implementation 'org.springframework.boot:spring-boot-starter-cache'
+	implementation 'org.springframework.kafka:spring-kafka'
 }
 
 tasks.named('test') {
@@ -44,32 +46,18 @@ tasks.named('test') {
 }
 
 bootRun {
-	systemProperty 'spring.profiles.active', 'dev'
+	systemProperty 'spring.profiles.active', System.getProperty('spring.profiles.active', 'dev')
 }
 
 task bootRunProd(type: org.springframework.boot.gradle.tasks.run.BootRun) {
 	group = 'application'
 	description = 'Run the application with prod profile'
-	classpath = bootRun.classpath
-	mainClass = bootRun.mainClass
 	systemProperty 'spring.profiles.active', 'prod'
-}
-
-task bootRunTest(type: org.springframework.boot.gradle.tasks.run.BootRun) {
-	group = 'application'
-	description = 'Run the application with test profile'
-	classpath = bootRun.classpath
-	mainClass = bootRun.mainClass
-	systemProperty 'spring.profiles.active', 'test'
 }
 
 tasks.withType(JavaCompile) {
 	options.encoding = 'UTF-8'
 	options.compilerArgs += ['-parameters']
-}
-
-jar {
-	enabled = false
 }
 
 bootJar {
@@ -81,55 +69,4 @@ bootJar {
 				'Main-Class': 'org.springframework.boot.loader.launch.JarLauncher'
 		)
 	}
-}
-
-// Конфигурация для тестов
-test {
-	filter {
-		includeTestsMatching "*Test"
-		includeTestsMatching "*Test.*"
-	}
-}
-
-task integrationTest(type: Test) {
-	useJUnitPlatform()
-	description = 'Runs integration tests.'
-	group = 'verification'
-
-	filter {
-		includeTestsMatching "*IntegrationTest"
-		includeTestsMatching "*IT"
-	}
-
-	//shouldRunAfter test
-	enabled = false
-}
-
-check {
-	dependsOn integrationTest
-}
-
-// Конфигурация для обработки ресурсов
-processResources {
-	filesMatching('**/application*.properties') {
-		expand(project.properties)
-	}
-	duplicatesStrategy = DuplicatesStrategy.INCLUDE
-}
-
-// Настройки для отчетов
-tasks.withType(Test) {
-	reports {
-		html.required = true
-		junitXml.required = true
-	}
-}
-
-task cleanTemp(type: Delete) {
-	delete fileTree(dir: 'build/tmp', include: '**/*')
-	delete fileTree(dir: 'build/resources', include: '**/*.tmp')
-}
-
-clean {
-	dependsOn cleanTemp
 }
