@@ -19,6 +19,17 @@ public class KafkaConsumerService {
             String taskId = message.substring("Task created: ".length());
             Notification notification = new Notification("New task created with ID: " + taskId, 1L);
             notificationService.createNotification(notification);
+        } else if (message.startsWith("Task overdue: ")) {
+            // Handle overdue task notifications
+            String[] parts = message.substring("Task overdue: ".length()).split(" - User: ");
+            String taskId = parts[0];
+            Long userId = Long.parseLong(parts[1]);
+
+            Notification notification = new Notification(
+                    "Task with ID " + taskId + " is now overdue!",
+                    userId
+            );
+            notificationService.createNotification(notification);
         }
     }
 }
